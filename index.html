@@ -3,89 +3,64 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Outs do Hero — Poker Board Analyzer</title>
+  <title>Outs do Hero — Poker Board Analyzer (Card Picker)</title>
   <style>
     :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       background: #0b0f14;
       color: #e8eef6;
-      display: grid;
-      place-items: center;
       min-height: 100vh;
-      padding: 24px;
+      padding: 20px;
     }
     .app {
-      width: min(980px, 100%);
+      width: min(1120px, 100%);
+      margin: 0 auto;
       background: #0f1722;
       border: 1px solid #243247;
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       box-shadow: 0 20px 50px rgba(0,0,0,.35);
     }
     h1 {
       margin: 0 0 8px 0;
-      font-size: 22px;
-      letter-spacing: .3px;
+      font-size: 20px;
+      letter-spacing: .2px;
     }
     .sub {
-      margin: 0 0 18px 0;
+      margin: 0 0 14px 0;
       color: #a9bbd2;
       font-size: 13px;
       line-height: 1.35;
     }
-    .grid {
+
+    .layout {
       display: grid;
-      grid-template-columns: 1.1fr .9fr;
-      gap: 16px;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 14px;
+      align-items: start;
     }
-    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
 
     .card {
       background: #0c1320;
       border: 1px solid #1f2b3f;
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
     }
-    .row {
-      display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 12px;
+
+    .topRow {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 10px;
     }
-    .row label { color: #b7c7dc; font-size: 13px; }
-    input, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #22314a;
-      background: #0a111c;
-      color: #e8eef6;
-      outline: none;
-      font-size: 14px;
-    }
-    textarea { resize: vertical; min-height: 44px; }
-    input:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
 
-    .hint {
-      margin-top: 10px;
-      color: #93a7c2;
-      font-size: 12px;
-      line-height: 1.35;
-    }
-
-    .status {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px dashed #2a3c57;
-      color: #b8c9df;
-      background: #08101b;
-      font-size: 13px;
-    }
-
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -96,12 +71,176 @@
       background: #0a1220;
       color: #cfe0f7;
       font-size: 12px;
-      margin-right: 8px;
-      margin-bottom: 8px;
       white-space: nowrap;
     }
-    .pill strong { color: #ffffff; font-weight: 700; }
+    .pill strong { color: #fff; font-weight: 700; }
 
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid #243551;
+      background: #0a111c;
+      color: #e8eef6;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform .05s ease, border-color .2s ease, background .2s ease;
+    }
+    button:hover { border-color: #3b82f6; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: #0b1a33; border-color: #315ea7; }
+    button.danger { border-color: #6b2b33; background: #170b0e; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed #2a3c57;
+      color: #b8c9df;
+      background: #08101b;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .err { color: #ff9aa5; }
+    .warn { color: #ffd28a; }
+
+    /* Slots */
+    .slotsWrap { display: grid; gap: 12px; }
+    .slotGroupTitle {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .slotGroupTitle h2 {
+      margin: 0;
+      font-size: 14px;
+      color: #d7e6fb;
+      letter-spacing: .3px;
+    }
+    .slotGroupTitle .hint {
+      margin: 0;
+      font-size: 12px;
+      color: #93a7c2;
+    }
+
+    .slots {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .slot {
+      width: 64px;
+      height: 88px;
+      border-radius: 12px;
+      border: 1px solid #273650;
+      background: #07101b;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .slot.active {
+      outline: 2px solid rgba(59,130,246,.55);
+      box-shadow: 0 0 0 4px rgba(59,130,246,.12);
+    }
+    .slotLabel {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 10px;
+      color: #93a7c2;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(39,54,80,.8);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .slot .cardImg {
+      width: 56px;
+      height: 80px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .slot .empty {
+      color: #607a9b;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      opacity: .7;
+    }
+
+    /* Deck grid */
+    .deckHeader {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .deckHeader h2 { margin: 0; font-size: 14px; color: #d7e6fb; letter-spacing: .3px; }
+    .deckHeader .small { margin: 0; font-size: 12px; color: #93a7c2; line-height: 1.25; }
+
+    .deck {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 980px) { .deck { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+    @media (max-width: 700px) { .deck { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .deck { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+    .deckCard {
+      aspect-ratio: 7/10;
+      border-radius: 10px;
+      border: 1px solid #263a57;
+      background: #07101b;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .05s ease, border-color .2s ease, filter .2s ease, opacity .2s ease;
+      user-select: none;
+    }
+    .deckCard:hover { border-color: #3b82f6; }
+    .deckCard:active { transform: translateY(1px); }
+
+    .deckCard .img {
+      position: absolute;
+      inset: 3px;
+      border-radius: 8px;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .deckCard.used {
+      opacity: .25;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+    .deckCard.used:hover { border-color: #263a57; }
+
+    .deckCard .tag {
+      position: absolute;
+      bottom: 5px;
+      right: 6px;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.35);
+      color: #bcd0ea;
+      letter-spacing: .2px;
+    }
+
+    /* Results table */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -116,78 +255,93 @@
       vertical-align: top;
       font-size: 13px;
     }
-    th {
-      text-align: left;
-      color: #b7c7dc;
-      background: #0c1422;
-      font-weight: 700;
-    }
+    th { text-align: left; color: #b7c7dc; background: #0c1422; font-weight: 800; }
     tr:last-child td { border-bottom: none; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     .small { color: #93a7c2; font-size: 12px; }
-    .outs-list { color: #d8e6fb; }
     .zero { color: #8aa1bf; }
-    .warn { color: #ffd28a; }
-    .err  { color: #ff9aa5; }
+    .outsList { color: #d8e6fb; }
+    .spark { color: #8cc7ff; font-weight: 800; }
+
+    .footerNote { margin-top: 10px; }
   </style>
 </head>
 <body>
   <div class="app">
     <h1>Outs do Hero — Poker Board Analyzer</h1>
     <p class="sub">
-      Digite cartas no formato <span class="mono">As Kd 7h 2c</span> (rank + naipe).
-      Ace = A, King = K, Queen = Q, Jack = J, Ten = T, e naipes: s♠ h♥ d♦ c♣.
-      <br/>Cálculo de outs considera <strong>apenas a próxima carta</strong> (turn ou river).
+      Clique nas <strong>cartas (imagens)</strong> para preencher <strong>Hero</strong> e <strong>Board</strong>.
+      O cálculo de outs considera <strong>apenas a próxima carta</strong> (turn se estiver no flop; river se estiver no turn).
     </p>
 
-    <div class="grid">
+    <div class="layout">
+      <!-- Left: Picker + slots -->
       <div class="card">
-        <div class="row">
-          <label for="hero">Hero (2)</label>
-          <input id="hero" placeholder="Ex: Ad Jd" value="Ad Jd" />
-        </div>
-        <div class="row">
-          <label for="board">Board (0–5)</label>
-          <textarea id="board" placeholder="Ex: Ks Td 7d (ou: Ks Td 7d 2c 9h)"></textarea>
+        <div class="topRow">
+          <div class="pills">
+            <span class="pill"><strong>Street:</strong> <span id="street">—</span></span>
+            <span class="pill"><strong>Conhecidas:</strong> <span id="known">0</span></span>
+            <span class="pill"><strong>Restantes:</strong> <span id="remaining">52</span></span>
+            <span class="pill"><strong>Alvo:</strong> <span id="targetLabel">Hero 1</span></span>
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="btnNext">Próximo slot</button>
+            <button id="btnClearSlot">Limpar slot</button>
+            <button id="btnUndo">Desfazer</button>
+            <button class="danger" id="btnReset">Reset</button>
+          </div>
         </div>
 
-        <div class="hint">
-          Dica: você pode separar por espaços, vírgula, barra ou quebra de linha.
-          Exemplos válidos: <span class="mono">"As,Ks"</span>, <span class="mono">"As Ks"</span>, <span class="mono">"As / Ks"</span>.
+        <div class="slotsWrap">
+          <div>
+            <div class="slotGroupTitle">
+              <h2>Hero</h2>
+              <p class="hint">Preencha 2 cartas</p>
+            </div>
+            <div class="slots" id="heroSlots"></div>
+          </div>
+
+          <div>
+            <div class="slotGroupTitle">
+              <h2>Board</h2>
+              <p class="hint">Preencha 0 a 5 cartas</p>
+            </div>
+            <div class="slots" id="boardSlots"></div>
+          </div>
         </div>
 
-        <div id="status" class="status">Digite as cartas para ver os outs…</div>
+        <div id="status" class="status">Clique nas cartas para preencher os slots.</div>
 
-        <div style="margin-top:14px">
-          <span class="pill"><strong>Street:</strong> <span id="street">—</span></span>
-          <span class="pill"><strong>Cartas conhecidas:</strong> <span id="known">—</span></span>
-          <span class="pill"><strong>Cartas restantes:</strong> <span id="remaining">—</span></span>
+        <div class="deckHeader" style="margin-top:14px;">
+          <h2>Baralho (clique para escolher)</h2>
+          <p class="small">Cartas usadas ficam “apagadas”. Clique em outra carta para preencher o próximo slot.</p>
         </div>
+
+        <div class="deck" id="deck"></div>
       </div>
 
+      <!-- Right: Results -->
       <div class="card">
         <div class="small" style="margin-bottom:10px;">
-          Abaixo: “outs para X” = cartas que, se vierem <strong>na próxima carta</strong>,
-          deixam sua mão final nessa street com pelo menos X.
+          “Outs para X” = cartas que, se vierem <strong>na próxima carta</strong>, fazem sua melhor mão (5 cartas) virar aquela categoria.
         </div>
 
         <table>
           <thead>
             <tr>
-              <th style="width: 180px;">Mão final (categoria)</th>
+              <th style="width: 190px;">Categoria</th>
               <th style="width: 70px;">Outs</th>
               <th>Quais cartas</th>
             </tr>
           </thead>
           <tbody id="results">
-            <tr>
-              <td colspan="3" class="small">—</td>
-            </tr>
+            <tr><td colspan="3" class="small">Preencha ao menos o Hero (2 cartas) para calcular.</td></tr>
           </tbody>
         </table>
 
-        <div class="small" style="margin-top:10px;">
-          Observação: categorias são avaliadas pela <em>melhor mão de 5 cartas</em> possível com hero + board.
+        <div class="small footerNote">
+          Dica: se o board já tiver 5 cartas, não existe “próxima carta” para outs.
         </div>
       </div>
     </div>
@@ -195,141 +349,12 @@
 
 <script>
 (() => {
-  // ---------- Card / Hand utils ----------
+  // ---------- Constants ----------
   const RANKS = "23456789TJQKA".split("");
-  const SUITS = "shdc".split("");
+  const SUITS = ["s","h","d","c"]; // spades, hearts, diamonds, clubs
+  const SUIT_SYMBOL = { s:"♠", h:"♥", d:"♦", c:"♣" };
+  const SUIT_COLOR = { s:"#e8eef6", c:"#e8eef6", h:"#ff5c6c", d:"#ff5c6c" };
   const RANK_VALUE = Object.fromEntries(RANKS.map((r, i) => [r, i+2])); // 2..14
-  const VALUE_RANK = Object.fromEntries(Object.entries(RANK_VALUE).map(([r,v]) => [v, r]));
-
-  function normalizeInput(str) {
-    return (str || "")
-      .replace(/[\n\r\t]+/g, " ")
-      .replace(/[,\|\/]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function parseCards(str) {
-    const clean = normalizeInput(str);
-    if (!clean) return [];
-    const tokens = clean.split(" ").filter(Boolean);
-    const cards = [];
-    for (const t of tokens) {
-      const tok = t.trim();
-      if (tok.length !== 2) throw new Error(`Carta inválida: "${tok}". Use formato tipo "As" ou "Td".`);
-      const r = tok[0].toUpperCase();
-      const s = tok[1].toLowerCase();
-      if (!RANKS.includes(r)) throw new Error(`Rank inválido em "${tok}". Use 2-9, T, J, Q, K, A.`);
-      if (!SUITS.includes(s)) throw new Error(`Naipe inválido em "${tok}". Use s, h, d, c.`);
-      cards.push(r + s);
-    }
-    return cards;
-  }
-
-  function hasDuplicates(cards) {
-    const set = new Set(cards);
-    return set.size !== cards.length;
-  }
-
-  function buildDeck() {
-    const deck = [];
-    for (const r of RANKS) for (const s of SUITS) deck.push(r + s);
-    return deck;
-  }
-
-  // ---------- Hand evaluation (7 cards -> best 5 category) ----------
-  // Categories (bigger is better):
-  // 9 = Royal Flush
-  // 8 = Straight Flush
-  // 7 = Four of a Kind
-  // 6 = Full House
-  // 5 = Flush
-  // 4 = Straight
-  // 3 = Three of a Kind
-  // 2 = Two Pair
-  // 1 = One Pair
-  // 0 = High Card
-
-  function evaluateCategory(cards7) {
-    // cards7: array like ["As","Kd",...], length 5-7, but we'll support 2..7 (best-of up to 7)
-    const ranks = cards7.map(c => c[0]);
-    const suits = cards7.map(c => c[1]);
-
-    // counts
-    const rankCount = new Map();
-    const suitCount = new Map();
-    for (let i=0;i<cards7.length;i++){
-      rankCount.set(ranks[i], (rankCount.get(ranks[i])||0) + 1);
-      suitCount.set(suits[i], (suitCount.get(suits[i])||0) + 1);
-    }
-
-    // collect values
-    const values = ranks.map(r => RANK_VALUE[r]).sort((a,b)=>b-a);
-
-    // straight detection with unique values (A can be low)
-    const uniq = Array.from(new Set(values)).sort((a,b)=>b-a);
-    const isStraight = straightHigh(uniq); // returns high card value or null
-
-    // flush detection
-    let flushSuit = null;
-    for (const [s,c] of suitCount.entries()) if (c >= 5) { flushSuit = s; break; }
-    let flushValues = null;
-    if (flushSuit) {
-      flushValues = cards7
-        .filter(c => c[1] === flushSuit)
-        .map(c => RANK_VALUE[c[0]])
-        .sort((a,b)=>b-a);
-    }
-
-    // straight flush / royal flush
-    if (flushSuit) {
-      const uniqFlush = Array.from(new Set(flushValues)).sort((a,b)=>b-a);
-      const sfHigh = straightHigh(uniqFlush);
-      if (sfHigh) {
-        if (sfHigh === 14 && uniqFlush.includes(13) && uniqFlush.includes(12) && uniqFlush.includes(11) && uniqFlush.includes(10)) {
-          return 9; // royal flush
-        }
-        return 8; // straight flush
-      }
-    }
-
-    // groups
-    const counts = Array.from(rankCount.entries())
-      .map(([r,c]) => ({r, c, v: RANK_VALUE[r]}))
-      .sort((a,b)=> (b.c - a.c) || (b.v - a.v));
-
-    const maxC = counts[0]?.c || 0;
-    const secondC = counts[1]?.c || 0;
-
-    if (maxC === 4) return 7; // quads
-    if (maxC === 3 && secondC >= 2) return 6; // full house
-    if (flushSuit) return 5;
-    if (isStraight) return 4;
-    if (maxC === 3) return 3;
-    if (maxC === 2 && secondC === 2) return 2;
-    if (maxC === 2) return 1;
-    return 0;
-
-    function straightHigh(uniqueDesc) {
-      if (uniqueDesc.length < 5) return null;
-      // handle wheel: A-5
-      const uniqueAsc = [...uniqueDesc].sort((a,b)=>a-b); // for wheel check
-      const hasAce = uniqueAsc.includes(14);
-      const lowWheel = hasAce && uniqueAsc.includes(2) && uniqueAsc.includes(3) && uniqueAsc.includes(4) && uniqueAsc.includes(5);
-
-      // normal: scan descending for 5 in a row
-      const set = new Set(uniqueDesc);
-      for (let high=14; high>=5; high--) {
-        let ok = true;
-        for (let d=0; d<5; d++) {
-          if (!set.has(high - d)) { ok = false; break; }
-        }
-        if (ok) return high;
-      }
-      if (lowWheel) return 5; // treat wheel high as 5
-      return null;
-    }
-  }
 
   const CATEGORY_NAME = {
     9: "Royal Flush",
@@ -344,167 +369,412 @@
     0: "High Card"
   };
 
-  // ---------- Outs calculation ----------
-  function computeOuts(hero, board) {
-    const known = [...hero, ...board];
-    const deck = buildDeck().filter(c => !known.includes(c));
-
-    const currentCat = evaluateCategory([...hero, ...board]);
-
-    // Only compute "next street" outs.
-    // If board already has 5 cards, there is no next card.
-    if (board.length >= 5) {
-      return { currentCat, outsByCat: new Map(), deckRemaining: deck, noNext: true };
-    }
-
-    // For each possible next card, evaluate category and bucket it.
-    const outsByCat = new Map(); // cat -> Set(cards)
-    for (const next of deck) {
-      const cat = evaluateCategory([...hero, ...board, next]);
-      if (!outsByCat.has(cat)) outsByCat.set(cat, new Set());
-      outsByCat.get(cat).add(next);
-    }
-
-    // We want “outs to reach category X (or better)” relative to current.
-    // For display “for each final category” = cards that make best category exactly X or higher?:
-    // We'll display EXACT category buckets (what the hand becomes), which is the cleanest.
-    // Additionally, we can show "improving cards" (cat > current).
-    return { currentCat, outsByCat, deckRemaining: deck, noNext: false };
-  }
-
-  // ---------- UI ----------
-  const elHero = document.getElementById("hero");
-  const elBoard = document.getElementById("board");
+  // ---------- DOM ----------
+  const elDeck = document.getElementById("deck");
+  const elHeroSlots = document.getElementById("heroSlots");
+  const elBoardSlots = document.getElementById("boardSlots");
   const elStatus = document.getElementById("status");
   const elStreet = document.getElementById("street");
   const elKnown = document.getElementById("known");
   const elRemaining = document.getElementById("remaining");
+  const elTargetLabel = document.getElementById("targetLabel");
   const elResults = document.getElementById("results");
 
-  function streetName(boardLen) {
-    if (boardLen === 0) return "Pré-flop → próxima carta = flop1 (educativo)";
-    if (boardLen === 3) return "Flop → próxima carta = Turn";
-    if (boardLen === 4) return "Turn → próxima carta = River";
-    if (boardLen === 5) return "River (sem próxima carta)";
-    return `Board com ${boardLen} cartas → próxima carta = próxima street`;
+  const btnNext = document.getElementById("btnNext");
+  const btnClearSlot = document.getElementById("btnClearSlot");
+  const btnUndo = document.getElementById("btnUndo");
+  const btnReset = document.getElementById("btnReset");
+
+  // ---------- State ----------
+  const slots = [
+    { id:"H1", label:"Hero 1", value:null, group:"hero" },
+    { id:"H2", label:"Hero 2", value:null, group:"hero" },
+    { id:"B1", label:"Board 1", value:null, group:"board" },
+    { id:"B2", label:"Board 2", value:null, group:"board" },
+    { id:"B3", label:"Board 3", value:null, group:"board" },
+    { id:"B4", label:"Board 4", value:null, group:"board" },
+    { id:"B5", label:"Board 5", value:null, group:"board" },
+  ];
+  let activeSlotIndex = 0; // which slot receives next click
+  let history = []; // for undo: {slotIndex, prevValue, newValue}
+
+  // ---------- SVG image generator ----------
+  function svgCardDataURI(card) {
+    // card like "As"
+    const r = card[0], s = card[1];
+    const suitSym = SUIT_SYMBOL[s];
+    const color = SUIT_COLOR[s];
+    const bg = "#0a111c";
+    const stroke = "rgba(255,255,255,0.10)";
+
+    const svg =
+`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="200" viewBox="0 0 140 200">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${bg}"/>
+      <stop offset="1" stop-color="#07101b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="136" height="196" rx="16" fill="url(#g)" stroke="${stroke}" stroke-width="2"/>
+  <rect x="10" y="10" width="120" height="180" rx="12" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.06)"/>
+  <text x="18" y="34" font-size="26" font-weight="800" fill="${color}" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial">${r}</text>
+  <text x="18" y="58" font-size="22" font-weight="800" fill="${color}" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial">${suitSym}</text>
+  <text x="70" y="120" text-anchor="middle" font-size="70" font-weight="900" fill="${color}" opacity="0.95" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial">${suitSym}</text>
+  <text x="122" y="182" text-anchor="end" font-size="26" font-weight="800" fill="${color}" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial">${r}</text>
+  <text x="122" y="158" text-anchor="end" font-size="22" font-weight="800" fill="${color}" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial">${suitSym}</text>
+</svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
 
-  function render() {
-    try {
-      const hero = parseCards(elHero.value);
-      const board = parseCards(elBoard.value);
+  // ---------- Deck ----------
+  function buildDeck() {
+    const deck = [];
+    for (const r of RANKS) for (const s of SUITS) deck.push(r + s);
+    return deck;
+  }
+  const fullDeck = buildDeck();
 
-      if (hero.length !== 2) throw new Error("Hero deve ter exatamente 2 cartas.");
-      if (board.length > 5) throw new Error("Board deve ter no máximo 5 cartas.");
-      const known = [...hero, ...board];
-      if (hasDuplicates(known)) throw new Error("Há cartas repetidas (duplicadas). Corrija o input.");
+  // ---------- Render slots ----------
+  function renderSlots() {
+    elHeroSlots.innerHTML = "";
+    elBoardSlots.innerHTML = "";
 
-      elStreet.textContent = streetName(board.length);
-      elKnown.textContent = `${known.length}`;
-      const deckRemaining = 52 - known.length;
-      elRemaining.textContent = `${deckRemaining}`;
+    for (let i=0; i<slots.length; i++) {
+      const slot = slots[i];
+      const el = document.createElement("div");
+      el.className = "slot" + (i === activeSlotIndex ? " active" : "");
+      el.dataset.slotIndex = String(i);
 
-      const { currentCat, outsByCat, noNext } = computeOuts(hero, board);
+      const lab = document.createElement("div");
+      lab.className = "slotLabel";
+      lab.textContent = slot.label;
+      el.appendChild(lab);
 
-      const currentName = CATEGORY_NAME[currentCat];
-      if (noNext) {
-        elStatus.innerHTML = `✅ Sua categoria atual é <strong>${currentName}</strong>. Como o board já tem 5 cartas, não existe “próxima carta” para calcular outs.`;
-        renderNoNext();
-        return;
+      if (slot.value) {
+        const img = document.createElement("div");
+        img.className = "cardImg";
+        img.style.backgroundImage = `url("${svgCardDataURI(slot.value)}")`;
+        el.appendChild(img);
       } else {
-        elStatus.innerHTML = `✅ Categoria atual (agora): <strong>${currentName}</strong>. Abaixo estão os outs para o que sua mão vira <strong>na próxima carta</strong>.`;
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Vazio";
+        el.appendChild(empty);
       }
 
-      // Build table rows for categories >= current (and optionally all)
-      // We'll show all categories 9..0 but with zero outs collapsed visually.
-      const rows = [];
-      for (let cat=9; cat>=0; cat--) {
-        const set = outsByCat.get(cat) || new Set();
-        const count = set.size;
+      el.addEventListener("click", () => {
+        activeSlotIndex = i;
+        updateUI();
+      });
 
-        // For “outs para X”: it's more intuitive to show categories >= current OR show all.
-        // We'll show all, but highlight ones that improve.
-        const improves = cat > currentCat;
-        const name = CATEGORY_NAME[cat];
+      if (slot.group === "hero") elHeroSlots.appendChild(el);
+      else elBoardSlots.appendChild(el);
+    }
 
-        const cards = Array.from(set).sort(cardSort).join(" ");
-        rows.push(`
-          <tr>
-            <td>
-              ${improves ? "✨ " : ""}${name}
-              ${cat === currentCat ? ` <span class="small">(igual ao atual)</span>` : ""}
-            </td>
-            <td class="${count ? "" : "zero"}"><strong>${count}</strong></td>
-            <td class="outs-list ${count ? "" : "zero"}">
-              ${count ? `<span class="mono">${cards}</span>` : "<span class='small'>—</span>"}
-            </td>
-          </tr>
-        `);
-      }
+    elTargetLabel.textContent = slots[activeSlotIndex].label;
+  }
 
-      // also show "improving cards" total
-      const improving = new Set();
-      for (let cat=currentCat+1; cat<=9; cat++) {
-        const set = outsByCat.get(cat);
-        if (!set) continue;
-        for (const c of set) improving.add(c);
-      }
+  function usedCardsSet() {
+    const used = new Set();
+    for (const s of slots) if (s.value) used.add(s.value);
+    return used;
+  }
 
-      const improvingCount = improving.size;
-      const improvingCards = Array.from(improving).sort(cardSort).join(" ");
+  // ---------- Render deck ----------
+  function renderDeck() {
+    const used = usedCardsSet();
+    elDeck.innerHTML = "";
 
-      rows.unshift(`
-        <tr>
-          <td><strong>🔎 Total de outs que melhoram</strong></td>
-          <td><strong>${improvingCount}</strong></td>
-          <td class="outs-list">${improvingCount ? `<span class="mono">${improvingCards}</span>` : "<span class='small'>—</span>"}</td>
-        </tr>
-      `);
+    // order by suit blocks: ♠ ♥ ♦ ♣ each with ranks 2..A (or keep as built)
+    // We'll keep by ranks then suits so it looks consistent.
+    const ordered = [];
+    for (const r of RANKS) for (const s of SUITS) ordered.push(r+s);
 
-      elResults.innerHTML = rows.join("");
+    for (const card of ordered) {
+      const usedNow = used.has(card);
 
-    } catch (err) {
-      elStatus.innerHTML = `⚠️ <span class="err">${escapeHtml(err.message)}</span>`;
-      elResults.innerHTML = `
-        <tr><td colspan="3" class="small">Corrija o input para ver os resultados.</td></tr>
-      `;
-      elStreet.textContent = "—";
-      elKnown.textContent = "—";
-      elRemaining.textContent = "—";
+      const btn = document.createElement("div");
+      btn.className = "deckCard" + (usedNow ? " used" : "");
+      btn.dataset.card = card;
+
+      const img = document.createElement("div");
+      img.className = "img";
+      img.style.backgroundImage = `url("${svgCardDataURI(card)}")`;
+      btn.appendChild(img);
+
+      const tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = card;
+      btn.appendChild(tag);
+
+      btn.addEventListener("click", () => {
+        if (usedNow) return;
+        placeCard(card);
+      });
+
+      elDeck.appendChild(btn);
     }
   }
 
-  function renderNoNext() {
-    elResults.innerHTML = `
-      <tr>
-        <td colspan="3" class="small">Board completo (5 cartas). Não há outs para a “próxima carta”.</td>
-      </tr>
-    `;
+  // ---------- Actions ----------
+  function nextSlot() {
+    // move to next slot (wrap)
+    activeSlotIndex = (activeSlotIndex + 1) % slots.length;
+    updateUI();
+  }
+
+  function placeCard(card) {
+    const slot = slots[activeSlotIndex];
+    const used = usedCardsSet();
+    if (used.has(card)) return; // should already be blocked
+
+    const prev = slot.value;
+    slot.value = card;
+    history.push({ slotIndex: activeSlotIndex, prevValue: prev, newValue: card });
+
+    // advance to next empty slot if possible (nice UX)
+    const nextEmpty = findNextEmptySlot(activeSlotIndex);
+    if (nextEmpty !== null) activeSlotIndex = nextEmpty;
+
+    updateUI();
+  }
+
+  function findNextEmptySlot(fromIndex) {
+    for (let k=1; k<=slots.length; k++) {
+      const idx = (fromIndex + k) % slots.length;
+      if (!slots[idx].value) return idx;
+    }
+    return null;
+  }
+
+  function clearActiveSlot() {
+    const slot = slots[activeSlotIndex];
+    const prev = slot.value;
+    if (!prev) return;
+    slot.value = null;
+    history.push({ slotIndex: activeSlotIndex, prevValue: prev, newValue: null });
+    updateUI();
+  }
+
+  function undo() {
+    const last = history.pop();
+    if (!last) return;
+    slots[last.slotIndex].value = last.prevValue;
+    activeSlotIndex = last.slotIndex;
+    updateUI();
+  }
+
+  function resetAll() {
+    for (const s of slots) s.value = null;
+    history = [];
+    activeSlotIndex = 0;
+    updateUI();
+  }
+
+  // ---------- Poker evaluation ----------
+  function evaluateCategory(cards) {
+    // cards: array length 2..7
+    const ranks = cards.map(c => c[0]);
+    const suits = cards.map(c => c[1]);
+
+    const rankCount = new Map();
+    const suitCount = new Map();
+    for (let i=0;i<cards.length;i++){
+      rankCount.set(ranks[i], (rankCount.get(ranks[i])||0) + 1);
+      suitCount.set(suits[i], (suitCount.get(suits[i])||0) + 1);
+    }
+
+    const values = ranks.map(r => RANK_VALUE[r]).sort((a,b)=>b-a);
+    const uniq = Array.from(new Set(values)).sort((a,b)=>b-a);
+
+    function straightHigh(uniqueDesc) {
+      if (uniqueDesc.length < 5) return null;
+      const set = new Set(uniqueDesc);
+      for (let high=14; high>=5; high--) {
+        let ok = true;
+        for (let d=0; d<5; d++) {
+          if (!set.has(high - d)) { ok = false; break; }
+        }
+        if (ok) return high;
+      }
+      // wheel A-5
+      const hasWheel = set.has(14) && set.has(2) && set.has(3) && set.has(4) && set.has(5);
+      if (hasWheel) return 5;
+      return null;
+    }
+
+    const stHigh = straightHigh(uniq);
+
+    // flush
+    let flushSuit = null;
+    for (const [s,c] of suitCount.entries()) if (c >= 5) { flushSuit = s; break; }
+
+    let flushValues = null;
+    if (flushSuit) {
+      flushValues = cards
+        .filter(c => c[1] === flushSuit)
+        .map(c => RANK_VALUE[c[0]])
+        .sort((a,b)=>b-a);
+    }
+
+    // straight flush / royal
+    if (flushSuit) {
+      const uniqFlush = Array.from(new Set(flushValues)).sort((a,b)=>b-a);
+      const sfHigh = straightHigh(uniqFlush);
+      if (sfHigh) {
+        const isRoyal = sfHigh === 14 && uniqFlush.includes(13) && uniqFlush.includes(12) && uniqFlush.includes(11) && uniqFlush.includes(10);
+        return isRoyal ? 9 : 8;
+      }
+    }
+
+    // groups
+    const counts = Array.from(rankCount.entries())
+      .map(([r,c]) => ({r, c, v: RANK_VALUE[r]}))
+      .sort((a,b)=> (b.c - a.c) || (b.v - a.v));
+
+    const maxC = counts[0]?.c || 0;
+    const secondC = counts[1]?.c || 0;
+
+    if (maxC === 4) return 7;
+    if (maxC === 3 && secondC >= 2) return 6;
+    if (flushSuit) return 5;
+    if (stHigh) return 4;
+    if (maxC === 3) return 3;
+    if (maxC === 2 && secondC === 2) return 2;
+    if (maxC === 2) return 1;
+    return 0;
+  }
+
+  function computeOuts(hero, board) {
+    const known = [...hero, ...board];
+    const deckRemaining = fullDeck.filter(c => !known.includes(c));
+
+    const currentCat = evaluateCategory(known);
+
+    if (board.length >= 5) {
+      return { currentCat, outsByCat: new Map(), deckRemaining, noNext: true };
+    }
+
+    const outsByCat = new Map();
+    for (const next of deckRemaining) {
+      const cat = evaluateCategory([...known, next]);
+      if (!outsByCat.has(cat)) outsByCat.set(cat, new Set());
+      outsByCat.get(cat).add(next);
+    }
+
+    return { currentCat, outsByCat, deckRemaining, noNext: false };
+  }
+
+  // ---------- Helpers ----------
+  function streetName(boardLen) {
+    if (boardLen === 0) return "Pré-flop → próxima carta (educativo)";
+    if (boardLen === 3) return "Flop → próxima carta = Turn";
+    if (boardLen === 4) return "Turn → próxima carta = River";
+    if (boardLen === 5) return "River (sem próxima carta)";
+    return `Board com ${boardLen} cartas → próxima carta`;
   }
 
   function cardSort(a,b) {
-    // sort by rank then suit
     const ra = RANK_VALUE[a[0]], rb = RANK_VALUE[b[0]];
     if (ra !== rb) return ra - rb;
     const sa = SUITS.indexOf(a[1]), sb = SUITS.indexOf(b[1]);
     return sa - sb;
   }
 
-  function escapeHtml(s) {
-    return String(s)
-      .replaceAll("&","&amp;")
-      .replaceAll("<","&lt;")
-      .replaceAll(">","&gt;")
-      .replaceAll('"',"&quot;")
-      .replaceAll("'","&#039;");
+  // ---------- Results render ----------
+  function renderResults(hero, board) {
+    if (hero.length !== 2) {
+      elResults.innerHTML = `<tr><td colspan="3" class="small">Preencha o Hero (2 cartas) para calcular.</td></tr>`;
+      return;
+    }
+
+    const { currentCat, outsByCat, deckRemaining, noNext } = computeOuts(hero, board);
+    const currentName = CATEGORY_NAME[currentCat];
+
+    if (noNext) {
+      elResults.innerHTML = `<tr><td colspan="3" class="small">Board completo (5 cartas). Sem “próxima carta” para outs.</td></tr>`;
+      elStatus.innerHTML = `✅ Categoria atual: <strong>${currentName}</strong>. Board já tem 5 cartas.`;
+      return;
+    }
+
+    // total improving
+    const improving = new Set();
+    for (let cat=currentCat+1; cat<=9; cat++) {
+      const set = outsByCat.get(cat);
+      if (!set) continue;
+      for (const c of set) improving.add(c);
+    }
+
+    const improvingCount = improving.size;
+    const improvingCards = Array.from(improving).sort(cardSort).join(" ");
+
+    const rows = [];
+    rows.push(`
+      <tr>
+        <td><strong class="spark">🔎 Total de outs que melhoram</strong></td>
+        <td><strong>${improvingCount}</strong></td>
+        <td class="outsList">${improvingCount ? `<span class="mono">${improvingCards}</span>` : `<span class="small">—</span>`}</td>
+      </tr>
+    `);
+
+    for (let cat=9; cat>=0; cat--) {
+      const set = outsByCat.get(cat) || new Set();
+      const count = set.size;
+      const improves = cat > currentCat;
+      const name = CATEGORY_NAME[cat];
+      const cards = Array.from(set).sort(cardSort).join(" ");
+
+      rows.push(`
+        <tr>
+          <td>${improves ? "✨ " : ""}${name}${cat === currentCat ? ` <span class="small">(igual ao atual)</span>` : ""}</td>
+          <td class="${count ? "" : "zero"}"><strong>${count}</strong></td>
+          <td class="outsList ${count ? "" : "zero"}">
+            ${count ? `<span class="mono">${cards}</span>` : `<span class="small">—</span>`}
+          </td>
+        </tr>
+      `);
+    }
+
+    elResults.innerHTML = rows.join("");
+    elStatus.innerHTML = `✅ Categoria atual: <strong>${currentName}</strong>. Próxima carta: <strong>${deckRemaining.length}</strong> possibilidades.`;
   }
 
-  // events
-  elHero.addEventListener("input", render);
-  elBoard.addEventListener("input", render);
+  // ---------- UI update ----------
+  function updateUI() {
+    // buttons
+    btnUndo.disabled = history.length === 0;
+    btnClearSlot.disabled = !slots[activeSlotIndex].value;
 
-  // initial render
-  render();
+    renderSlots();
+    renderDeck();
+
+    const hero = slots.filter(s => s.group === "hero" && s.value).map(s => s.value);
+    const board = slots.filter(s => s.group === "board" && s.value).map(s => s.value);
+
+    const knownCount = hero.length + board.length;
+    elKnown.textContent = String(knownCount);
+    elRemaining.textContent = String(52 - knownCount);
+    elStreet.textContent = streetName(board.length);
+
+    // validate duplicates (should not happen since we block used, but keep safe)
+    const used = usedCardsSet();
+    if (used.size !== knownCount) {
+      elStatus.innerHTML = `⚠️ <span class="err">Há cartas duplicadas. Use “Reset” para corrigir.</span>`;
+      elResults.innerHTML = `<tr><td colspan="3" class="small">Erro: cartas duplicadas.</td></tr>`;
+      return;
+    }
+
+    // compute if possible
+    renderResults(hero, board);
+  }
+
+  // ---------- Init ----------
+  btnNext.addEventListener("click", nextSlot);
+  btnClearSlot.addEventListener("click", clearActiveSlot);
+  btnUndo.addEventListener("click", undo);
+  btnReset.addEventListener("click", resetAll);
+
+  updateUI();
 })();
 </script>
 </body>
