@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Outs do Hero — Poker Board Analyzer</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: #0b0f14;
+      color: #e8eef6;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .app {
+      width: min(980px, 100%);
+      background: #0f1722;
+      border: 1px solid #243247;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 22px;
+      letter-spacing: .3px;
+    }
+    .sub {
+      margin: 0 0 18px 0;
+      color: #a9bbd2;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 16px;
+    }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #0c1320;
+      border: 1px solid #1f2b3f;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .row label { color: #b7c7dc; font-size: 13px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #22314a;
+      background: #0a111c;
+      color: #e8eef6;
+      outline: none;
+      font-size: 14px;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    input:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+
+    .hint {
+      margin-top: 10px;
+      color: #93a7c2;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed #2a3c57;
+      color: #b8c9df;
+      background: #08101b;
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #273650;
+      background: #0a1220;
+      color: #cfe0f7;
+      font-size: 12px;
+      margin-right: 8px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+    }
+    .pill strong { color: #ffffff; font-weight: 700; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid #1f2b3f;
+      background: #0a111c;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #152238;
+      vertical-align: top;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      color: #b7c7dc;
+      background: #0c1422;
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .small { color: #93a7c2; font-size: 12px; }
+    .outs-list { color: #d8e6fb; }
+    .zero { color: #8aa1bf; }
+    .warn { color: #ffd28a; }
+    .err  { color: #ff9aa5; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Outs do Hero — Poker Board Analyzer</h1>
+    <p class="sub">
+      Digite cartas no formato <span class="mono">As Kd 7h 2c</span> (rank + naipe).
+      Ace = A, King = K, Queen = Q, Jack = J, Ten = T, e naipes: s♠ h♥ d♦ c♣.
+      <br/>Cálculo de outs considera <strong>apenas a próxima carta</strong> (turn ou river).
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="row">
+          <label for="hero">Hero (2)</label>
+          <input id="hero" placeholder="Ex: Ad Jd" value="Ad Jd" />
+        </div>
+        <div class="row">
+          <label for="board">Board (0–5)</label>
+          <textarea id="board" placeholder="Ex: Ks Td 7d (ou: Ks Td 7d 2c 9h)"></textarea>
+        </div>
+
+        <div class="hint">
+          Dica: você pode separar por espaços, vírgula, barra ou quebra de linha.
+          Exemplos válidos: <span class="mono">"As,Ks"</span>, <span class="mono">"As Ks"</span>, <span class="mono">"As / Ks"</span>.
+        </div>
+
+        <div id="status" class="status">Digite as cartas para ver os outs…</div>
+
+        <div style="margin-top:14px">
+          <span class="pill"><strong>Street:</strong> <span id="street">—</span></span>
+          <span class="pill"><strong>Cartas conhecidas:</strong> <span id="known">—</span></span>
+          <span class="pill"><strong>Cartas restantes:</strong> <span id="remaining">—</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="small" style="margin-bottom:10px;">
+          Abaixo: “outs para X” = cartas que, se vierem <strong>na próxima carta</strong>,
+          deixam sua mão final nessa street com pelo menos X.
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 180px;">Mão final (categoria)</th>
+              <th style="width: 70px;">Outs</th>
+              <th>Quais cartas</th>
+            </tr>
+          </thead>
+          <tbody id="results">
+            <tr>
+              <td colspan="3" class="small">—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="small" style="margin-top:10px;">
+          Observação: categorias são avaliadas pela <em>melhor mão de 5 cartas</em> possível com hero + board.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------- Card / Hand utils ----------
+  const RANKS = "23456789TJQKA".split("");
+  const SUITS = "shdc".split("");
+  const RANK_VALUE = Object.fromEntries(RANKS.map((r, i) => [r, i+2])); // 2..14
+  const VALUE_RANK = Object.fromEntries(Object.entries(RANK_VALUE).map(([r,v]) => [v, r]));
+
+  function normalizeInput(str) {
+    return (str || "")
+      .replace(/[\n\r\t]+/g, " ")
+      .replace(/[,\|\/]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function parseCards(str) {
+    const clean = normalizeInput(str);
+    if (!clean) return [];
+    const tokens = clean.split(" ").filter(Boolean);
+    const cards = [];
+    for (const t of tokens) {
+      const tok = t.trim();
+      if (tok.length !== 2) throw new Error(`Carta inválida: "${tok}". Use formato tipo "As" ou "Td".`);
+      const r = tok[0].toUpperCase();
+      const s = tok[1].toLowerCase();
+      if (!RANKS.includes(r)) throw new Error(`Rank inválido em "${tok}". Use 2-9, T, J, Q, K, A.`);
+      if (!SUITS.includes(s)) throw new Error(`Naipe inválido em "${tok}". Use s, h, d, c.`);
+      cards.push(r + s);
+    }
+    return cards;
+  }
+
+  function hasDuplicates(cards) {
+    const set = new Set(cards);
+    return set.size !== cards.length;
+  }
+
+  function buildDeck() {
+    const deck = [];
+    for (const r of RANKS) for (const s of SUITS) deck.push(r + s);
+    return deck;
+  }
+
+  // ---------- Hand evaluation (7 cards -> best 5 category) ----------
+  // Categories (bigger is better):
+  // 9 = Royal Flush
+  // 8 = Straight Flush
+  // 7 = Four of a Kind
+  // 6 = Full House
+  // 5 = Flush
+  // 4 = Straight
+  // 3 = Three of a Kind
+  // 2 = Two Pair
+  // 1 = One Pair
+  // 0 = High Card
+
+  function evaluateCategory(cards7) {
+    // cards7: array like ["As","Kd",...], length 5-7, but we'll support 2..7 (best-of up to 7)
+    const ranks = cards7.map(c => c[0]);
+    const suits = cards7.map(c => c[1]);
+
+    // counts
+    const rankCount = new Map();
+    const suitCount = new Map();
+    for (let i=0;i<cards7.length;i++){
+      rankCount.set(ranks[i], (rankCount.get(ranks[i])||0) + 1);
+      suitCount.set(suits[i], (suitCount.get(suits[i])||0) + 1);
+    }
+
+    // collect values
+    const values = ranks.map(r => RANK_VALUE[r]).sort((a,b)=>b-a);
+
+    // straight detection with unique values (A can be low)
+    const uniq = Array.from(new Set(values)).sort((a,b)=>b-a);
+    const isStraight = straightHigh(uniq); // returns high card value or null
+
+    // flush detection
+    let flushSuit = null;
+    for (const [s,c] of suitCount.entries()) if (c >= 5) { flushSuit = s; break; }
+    let flushValues = null;
+    if (flushSuit) {
+      flushValues = cards7
+        .filter(c => c[1] === flushSuit)
+        .map(c => RANK_VALUE[c[0]])
+        .sort((a,b)=>b-a);
+    }
+
+    // straight flush / royal flush
+    if (flushSuit) {
+      const uniqFlush = Array.from(new Set(flushValues)).sort((a,b)=>b-a);
+      const sfHigh = straightHigh(uniqFlush);
+      if (sfHigh) {
+        if (sfHigh === 14 && uniqFlush.includes(13) && uniqFlush.includes(12) && uniqFlush.includes(11) && uniqFlush.includes(10)) {
+          return 9; // royal flush
+        }
+        return 8; // straight flush
+      }
+    }
+
+    // groups
+    const counts = Array.from(rankCount.entries())
+      .map(([r,c]) => ({r, c, v: RANK_VALUE[r]}))
+      .sort((a,b)=> (b.c - a.c) || (b.v - a.v));
+
+    const maxC = counts[0]?.c || 0;
+    const secondC = counts[1]?.c || 0;
+
+    if (maxC === 4) return 7; // quads
+    if (maxC === 3 && secondC >= 2) return 6; // full house
+    if (flushSuit) return 5;
+    if (isStraight) return 4;
+    if (maxC === 3) return 3;
+    if (maxC === 2 && secondC === 2) return 2;
+    if (maxC === 2) return 1;
+    return 0;
+
+    function straightHigh(uniqueDesc) {
+      if (uniqueDesc.length < 5) return null;
+      // handle wheel: A-5
+      const uniqueAsc = [...uniqueDesc].sort((a,b)=>a-b); // for wheel check
+      const hasAce = uniqueAsc.includes(14);
+      const lowWheel = hasAce && uniqueAsc.includes(2) && uniqueAsc.includes(3) && uniqueAsc.includes(4) && uniqueAsc.includes(5);
+
+      // normal: scan descending for 5 in a row
+      const set = new Set(uniqueDesc);
+      for (let high=14; high>=5; high--) {
+        let ok = true;
+        for (let d=0; d<5; d++) {
+          if (!set.has(high - d)) { ok = false; break; }
+        }
+        if (ok) return high;
+      }
+      if (lowWheel) return 5; // treat wheel high as 5
+      return null;
+    }
+  }
+
+  const CATEGORY_NAME = {
+    9: "Royal Flush",
+    8: "Straight Flush",
+    7: "Quadra",
+    6: "Full House",
+    5: "Flush",
+    4: "Straight",
+    3: "Trinca",
+    2: "Dois Pares",
+    1: "Par",
+    0: "High Card"
+  };
+
+  // ---------- Outs calculation ----------
+  function computeOuts(hero, board) {
+    const known = [...hero, ...board];
+    const deck = buildDeck().filter(c => !known.includes(c));
+
+    const currentCat = evaluateCategory([...hero, ...board]);
+
+    // Only compute "next street" outs.
+    // If board already has 5 cards, there is no next card.
+    if (board.length >= 5) {
+      return { currentCat, outsByCat: new Map(), deckRemaining: deck, noNext: true };
+    }
+
+    // For each possible next card, evaluate category and bucket it.
+    const outsByCat = new Map(); // cat -> Set(cards)
+    for (const next of deck) {
+      const cat = evaluateCategory([...hero, ...board, next]);
+      if (!outsByCat.has(cat)) outsByCat.set(cat, new Set());
+      outsByCat.get(cat).add(next);
+    }
+
+    // We want “outs to reach category X (or better)” relative to current.
+    // For display “for each final category” = cards that make best category exactly X or higher?:
+    // We'll display EXACT category buckets (what the hand becomes), which is the cleanest.
+    // Additionally, we can show "improving cards" (cat > current).
+    return { currentCat, outsByCat, deckRemaining: deck, noNext: false };
+  }
+
+  // ---------- UI ----------
+  const elHero = document.getElementById("hero");
+  const elBoard = document.getElementById("board");
+  const elStatus = document.getElementById("status");
+  const elStreet = document.getElementById("street");
+  const elKnown = document.getElementById("known");
+  const elRemaining = document.getElementById("remaining");
+  const elResults = document.getElementById("results");
+
+  function streetName(boardLen) {
+    if (boardLen === 0) return "Pré-flop → próxima carta = flop1 (educativo)";
+    if (boardLen === 3) return "Flop → próxima carta = Turn";
+    if (boardLen === 4) return "Turn → próxima carta = River";
+    if (boardLen === 5) return "River (sem próxima carta)";
+    return `Board com ${boardLen} cartas → próxima carta = próxima street`;
+  }
+
+  function render() {
+    try {
+      const hero = parseCards(elHero.value);
+      const board = parseCards(elBoard.value);
+
+      if (hero.length !== 2) throw new Error("Hero deve ter exatamente 2 cartas.");
+      if (board.length > 5) throw new Error("Board deve ter no máximo 5 cartas.");
+      const known = [...hero, ...board];
+      if (hasDuplicates(known)) throw new Error("Há cartas repetidas (duplicadas). Corrija o input.");
+
+      elStreet.textContent = streetName(board.length);
+      elKnown.textContent = `${known.length}`;
+      const deckRemaining = 52 - known.length;
+      elRemaining.textContent = `${deckRemaining}`;
+
+      const { currentCat, outsByCat, noNext } = computeOuts(hero, board);
+
+      const currentName = CATEGORY_NAME[currentCat];
+      if (noNext) {
+        elStatus.innerHTML = `✅ Sua categoria atual é <strong>${currentName}</strong>. Como o board já tem 5 cartas, não existe “próxima carta” para calcular outs.`;
+        renderNoNext();
+        return;
+      } else {
+        elStatus.innerHTML = `✅ Categoria atual (agora): <strong>${currentName}</strong>. Abaixo estão os outs para o que sua mão vira <strong>na próxima carta</strong>.`;
+      }
+
+      // Build table rows for categories >= current (and optionally all)
+      // We'll show all categories 9..0 but with zero outs collapsed visually.
+      const rows = [];
+      for (let cat=9; cat>=0; cat--) {
+        const set = outsByCat.get(cat) || new Set();
+        const count = set.size;
+
+        // For “outs para X”: it's more intuitive to show categories >= current OR show all.
+        // We'll show all, but highlight ones that improve.
+        const improves = cat > currentCat;
+        const name = CATEGORY_NAME[cat];
+
+        const cards = Array.from(set).sort(cardSort).join(" ");
+        rows.push(`
+          <tr>
+            <td>
+              ${improves ? "✨ " : ""}${name}
+              ${cat === currentCat ? ` <span class="small">(igual ao atual)</span>` : ""}
+            </td>
+            <td class="${count ? "" : "zero"}"><strong>${count}</strong></td>
+            <td class="outs-list ${count ? "" : "zero"}">
+              ${count ? `<span class="mono">${cards}</span>` : "<span class='small'>—</span>"}
+            </td>
+          </tr>
+        `);
+      }
+
+      // also show "improving cards" total
+      const improving = new Set();
+      for (let cat=currentCat+1; cat<=9; cat++) {
+        const set = outsByCat.get(cat);
+        if (!set) continue;
+        for (const c of set) improving.add(c);
+      }
+
+      const improvingCount = improving.size;
+      const improvingCards = Array.from(improving).sort(cardSort).join(" ");
+
+      rows.unshift(`
+        <tr>
+          <td><strong>🔎 Total de outs que melhoram</strong></td>
+          <td><strong>${improvingCount}</strong></td>
+          <td class="outs-list">${improvingCount ? `<span class="mono">${improvingCards}</span>` : "<span class='small'>—</span>"}</td>
+        </tr>
+      `);
+
+      elResults.innerHTML = rows.join("");
+
+    } catch (err) {
+      elStatus.innerHTML = `⚠️ <span class="err">${escapeHtml(err.message)}</span>`;
+      elResults.innerHTML = `
+        <tr><td colspan="3" class="small">Corrija o input para ver os resultados.</td></tr>
+      `;
+      elStreet.textContent = "—";
+      elKnown.textContent = "—";
+      elRemaining.textContent = "—";
+    }
+  }
+
+  function renderNoNext() {
+    elResults.innerHTML = `
+      <tr>
+        <td colspan="3" class="small">Board completo (5 cartas). Não há outs para a “próxima carta”.</td>
+      </tr>
+    `;
+  }
+
+  function cardSort(a,b) {
+    // sort by rank then suit
+    const ra = RANK_VALUE[a[0]], rb = RANK_VALUE[b[0]];
+    if (ra !== rb) return ra - rb;
+    const sa = SUITS.indexOf(a[1]), sb = SUITS.indexOf(b[1]);
+    return sa - sb;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  // events
+  elHero.addEventListener("input", render);
+  elBoard.addEventListener("input", render);
+
+  // initial render
+  render();
+})();
+</script>
+</body>
+</html>
